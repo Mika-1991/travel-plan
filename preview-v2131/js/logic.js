@@ -397,6 +397,22 @@ const Logic = (() => {
     return { rows: !ok.length && flat ? [] : rows, open: open.length, repaid: ok.length > 0, flat };
   }
 
+  // v2.1.53 某個人跟每個對象的帳（成員明細用）。金額都是整數，正＝member 要給對方、負＝要跟對方收。
+  // theirs：對方幫他付的、mine：他幫對方付的、gave：他已給、got：對方已給他、offset：跟其他人的帳互抵、rem：還剩
+  // theirs − mine − gave ＋ got − offset ＝ rem；rem 直接取自 pairStatus，跟結算清單一定一致。
+  function pairBook(pairs, status, repays, member, members) {
+    const amt = x => Math.round(Number(x.amount)) || 0;
+    const sum = (f, t) => (repays || []).reduce((s, x) => s + (x.from === f && x.to === t && amt(x) > 0 ? amt(x) : 0), 0);
+    const row = (f, t) => status.rows.find(x => x.from === f && x.to === t);
+    return (members || []).filter(o => o !== member).map(o => {
+      const p = (pairs || []).find(q => (q.from === member && q.to === o) || (q.from === o && q.to === member));
+      const theirs = !p ? 0 : p.from === member ? p.fromOwes : p.toOwes, mine = !p ? 0 : p.from === member ? p.toOwes : p.fromOwes;
+      const gave = sum(member, o), got = sum(o, member), a = row(member, o), b = row(o, member);
+      const rem = (a ? a.rem : 0) - (b ? b.rem : 0);
+      return { other: o, theirs, mine, gave, got, rem, offset: theirs - mine - gave + got - rem, refund: !!((a && a.rem && a.refund) || (b && b.rem && b.refund)) };
+    }).filter(x => x.theirs || x.mine || x.gave || x.got || x.rem);
+  }
+
   // v2.1.49 分段還錢（算法 A）：已轉帳的錢算進結餘，再重算「還要給多少」。
   // 原本建議的轉帳對象優先保留；給太多 → 由收到錢的人退回（refund）。
   function applyRepays(netMap, plan, repays, members) {
@@ -481,7 +497,7 @@ const Logic = (() => {
 
   return {
     haversineKm, travelMinutes, optimizeOrder, splitIntoDays, assignDaysByAnchors, distToSeg, hasCoords, fmtDur,
-    toMin, toHHMM, buildTimeline, settleExpenses, splitShares, pairDebts, pairStatus, encodePath, decodePath, outfitAdvice,
+    toMin, toHHMM, buildTimeline, settleExpenses, splitShares, pairDebts, pairStatus, pairBook, encodePath, decodePath, outfitAdvice,
     genEditCode, genViewCode, normalizeCode, isEditCodeFormat, isViewCodeFormat,
     uid, datesBetween
   };
