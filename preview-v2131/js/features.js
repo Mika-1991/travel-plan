@@ -1176,17 +1176,26 @@ const Feat = (() => {
     const paidL = shared.filter(e => e.payer === m);
     const oweL = shared.map(e => ({ e, ps: Object.keys(Logic.splitShares(e, ms)), sh: Logic.splitShares(e, ms)[m] })).filter(x => x.sh);
     const oweSum = oweL.reduce((s, x) => s + x.sh, 0);
-    const li = (a, b) => `<div class="md-line"><span>${a}</span><b>${b}</b></div>`;
-    let h = `<div class="md-box"><div class="md-sec">💳 幫大家墊付 <b>$${v.paid.toLocaleString()}</b></div>`;
-    h += paidL.length ? paidL.map(e => li(`${dt(e)} ${UI.esc(e.item)}（${Object.keys(Logic.splitShares(e, ms)).map(UI.esc).join('、')}）`, `$${(Number(e.amount) || 0).toLocaleString()}`)).join('') : '<div class="md-line hint">沒有幫大家付過</div>';
-    h += `<div class="md-sec">🧾 自己該出 <b>$${v.due.toLocaleString()}</b></div>`;
-    h += oweL.length ? oweL.map(x => li(`${dt(x.e)} ${UI.esc(x.e.item)}${x.ps.length > 1 ? `　$${(Number(x.e.amount) || 0).toLocaleString()} ÷ ${x.ps.length}` : ''}${x.e.payer !== m ? `（${UI.esc(x.e.payer)} 付）` : ''}`, money2(x.sh))).join('') : '<div class="md-line hint">沒有要分的支出</div>';
-    if (Math.abs(oweSum - Math.round(oweSum)) > 0.004) h += `<div class="md-line hint">加起來 ${money2(oweSum)}，進位成 $${v.due.toLocaleString()}</div>`;
-    h += `<div class="md-sec">＝ ${v.paid.toLocaleString()} − ${v.due.toLocaleString()}　→　<b>${netText(v.paid - v.due, false)}</b>${v.bonus > 0 ? `（再加進位零頭 $${v.bonus}）` : ''}</div>`;
-    h += memberRepays(t, v) + memberPairs(t, v, r, ps);
-    if (v.self) h += `<div class="md-line hint">另外自己付自己用 $${v.self.toLocaleString()}（不用分帳）</div>`;
-    if (v.treat) h += `<div class="md-line hint">另外請客 $${v.treat.toLocaleString()}（不用分帳）</div>`;
-    return h + '</div>';
+    // v2.1.54 三層：標題（藍、金額靠右）→ 內容（縮排、灰）→ 小計（短線、黑字）；最後一區是答案
+    const n = x => `$${x.toLocaleString()}`, E = UI.esc;
+    const blk = (title, amt, inner, cls) => `<div class="md-blk${cls ? ' ' + cls : ''}"><div class="md-head"><span>${title}</span><b>${amt}</b></div>${inner}</div>`;
+    const li = (a, sub, b) => `<div class="md-item"><span>${a}${sub ? `<small>${sub}</small>` : ''}</span><b>${b}</b></div>`;
+    const base = v.paid - v.due + (v.bonus || 0), reps = memberRepays(t, v, base);
+    const bonusTxt = v.bonus > 0 ? `，含進位零頭 ${n(v.bonus)}` : '';
+    let h = blk('💳 幫大家墊付', n(v.paid), paidL.length
+      ? paidL.map(e => li(`${dt(e)} ${E(e.item)}`, `${Object.keys(Logic.splitShares(e, ms)).map(E).join('、')} 分`, n(Number(e.amount) || 0))).join('')
+      : '<div class="md-tip">沒有幫大家付過</div>');
+    let own = oweL.length ? oweL.map(x => li(`${dt(x.e)} ${E(x.e.item)}`,
+      [x.ps.length > 1 ? `${n(Number(x.e.amount) || 0)} ÷ ${x.ps.length}` : '', x.e.payer !== m ? `${E(x.e.payer)} 付` : ''].filter(Boolean).join('，'), money2(x.sh))).join('') : '<div class="md-tip">沒有要分的支出</div>';
+    if (Math.abs(oweSum - Math.round(oweSum)) > 0.004) own += `<div class="md-tip">加起來 ${money2(oweSum)}，進位成 ${n(v.due)}</div>`;
+    const calc = v.paid ? `墊付 ${n(v.paid)} − 該出 ${n(v.due)}${bonusTxt}` : '';
+    if (reps) own += `<div class="md-sub"><span>${base < 0 ? '原本要付' : base > 0 ? '原本要收' : '原本不用收付'}${calc ? `<small>${calc}</small>` : ''}</span><b>${n(Math.abs(base))}</b></div>`;
+    h += blk('🧾 自己該出', n(v.due), own) + (reps ? blk('💸 已轉帳', reps.sum, reps.html) : '');
+    const word = v.net ? `${r.repaid ? '還要' : '要'}${v.net > 0 ? '收' : '付'}` : r.repaid ? '✅ 已結清' : '不用收付';
+    h += blk(word, v.net ? n(Math.abs(v.net)) : '', (!reps && calc ? `<div class="md-tip">${calc}</div>` : '') + memberPairs(t, v, r, ps), `md-final ${v.net < 0 ? 'pay' : 'get'}`);
+    if (v.self) h += `<div class="md-tip md-extra">另外自己付自己用 ${n(v.self)}（不用分帳）</div>`;
+    if (v.treat) h += `<div class="md-tip md-extra">另外請客 ${n(v.treat)}（不用分帳）</div>`;
+    return `<div class="md-box">${h}</div>`;
   }
 
   // v2.1.52 結算結果唯一的清單：帳款關係扣掉已轉帳
@@ -1201,13 +1210,17 @@ const Feat = (() => {
     });
   }
   // 明細：這個人給出去、收到的轉帳（只看不改；要改到「已轉帳紀錄」）
-  function memberRepays(t, v) {
+  // 正負跟著這個人的方向：原本要付的人，給出去是「−」；原本要收的人，收到是「−」
+  function memberRepays(t, v, base) {
     const ms = t.members || [], m = v.m, amt = x => Math.round(Number(x.amount)) || 0;
     const list = (t.repays || []).filter(x => (x.from === m || x.to === m) && x.from !== x.to && ms.includes(x.from) && ms.includes(x.to) && amt(x) > 0)
       .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
-    if (!list.length) return '';
-    return '<div class="md-sec">💸 已轉帳</div>' + list.map(x => `<div class="md-line"><span>${repayTime(x.at).slice(5, 10)} ${x.from === m ? `給${UI.esc(x.to)}` : `${UI.esc(x.from)}給的`}${x.note ? `（${UI.esc(x.note)}）` : ''}</span><b>${x.from === m ? '＋' : '−'}$${amt(x).toLocaleString()}</b></div>`).join('')
-      + `<div class="md-sec">＝ <b>${netText(v.net, true)}</b></div>`;
+    if (!list.length) return null;
+    const val = x => amt(x) * ((x.from === m) === (base < 0) ? -1 : 1), show = x => `${x < 0 ? '−' : x > 0 ? '＋' : ''}$${Math.abs(x).toLocaleString()}`;
+    return {
+      sum: show(list.reduce((s, x) => s + val(x), 0)),
+      html: list.map(x => `<div class="md-item"><span>${repayTime(x.at).slice(5, 10)} ${x.from === m ? `給${UI.esc(x.to)}` : `${UI.esc(x.from)}給的`}${x.note ? `<small>${UI.esc(x.note)}</small>` : ''}</span><b>${show(val(x))}</b></div>`).join('')
+    };
   }
   // 明細：剩下的錢要跟誰收、給誰；有相抵或已轉帳的可以點開看算式
   function memberPairs(t, v, r, ps) {
@@ -1216,23 +1229,23 @@ const Feat = (() => {
     if (!book.length) return '';
     const still = ps.repaid ? '還' : '', rank = x => (x.rem < 0 ? 0 : x.rem > 0 ? 1 : 2);
     book.sort((a, b) => rank(a) - rank(b) || Math.abs(b.rem) - Math.abs(a.rem));
-    let h = '<div class="md-sec">👉 跟誰收、給誰</div>';
-    h += book.map(x => {
+    // 又要收又要給的人：方向相反的那幾筆標「−」，下面留一行算式；只收或只給的不用
+    const open = book.filter(x => x.rem), dir = v.net < 0 ? 1 : -1, mixed = open.some(x => x.rem * dir < 0);
+    let h = book.map(x => {
       const o = E(x.other), give = x.rem > 0 || (!x.rem && x.theirs >= x.mine), k = give ? 1 : -1; // k：讓算式結果是正的
       const name = !x.rem ? `跟${o}` : give ? (x.refund ? `退給${o}（多給的）` : `給${o}`) : `跟${o}收${x.refund ? '回（多給的）' : ''}`;
-      const val = x.rem ? `$${n(Math.abs(x.rem))}` : '✅ 已結清';
+      const val = x.rem ? `${x.rem * dir < 0 ? '−' : ''}$${n(Math.abs(x.rem))}` : '✅ 已結清';
       const parts = [[`${o}幫${E(m)}付`, x.theirs * k], [`${E(m)}幫${o}付`, -x.mine * k], [`${E(m)}已給${o}`, -x.gave * k], [`${o}已給${E(m)}`, x.got * k]]
         .filter(p => p[1]).sort((a, b) => (b[1] > 0) - (a[1] > 0));
       if (x.offset) parts.push(['跟其他人的帳互抵', -x.offset * k]);
-      if (parts.length < 2) return `<div class="md-line"><span>${name}</span><b>${val}</b></div>`;
-      return `<details class="md-pair"><summary class="md-line"><span>${name} <i class="md-pair-arrow">▸</i></span><b>${val}</b></summary><div class="md-pair-calc">`
-        + parts.map((p, i) => `<div class="md-line"><span>${p[0]}</span><b>${p[1] < 0 ? '−' : i ? '＋' : ''}$${n(Math.abs(p[1]))}</b></div>`).join('')
-        + `<div class="md-line md-pair-end"><span>＝ ${x.rem ? `${still}要${give ? '給' : '收'}` : '剛好結清'}</span><b>$${n(Math.abs(x.rem))}</b></div></div></details>`;
+      if (parts.length < 2) return `<div class="md-item"><span>${name}</span><b>${val}</b></div>`;
+      return `<details class="md-pair"><summary class="md-item"><span>${name} <i class="md-pair-arrow">▸</i></span><b>${val}</b></summary><div class="md-pair-calc">`
+        + parts.map((p, i) => `<div class="md-item"><span>${p[0]}</span><b>${p[1] < 0 ? '−' : i ? '＋' : ''}$${n(Math.abs(p[1]))}</b></div>`).join('')
+        + `<div class="md-item md-pair-end"><span>＝ ${x.rem ? `${still}要${give ? '給' : '收'}` : '剛好結清'}</span><b>$${n(Math.abs(x.rem))}</b></div></div></details>`;
     }).join('');
-    const open = book.filter(x => x.rem);
-    if (open.length > 1 && v.net) {
-      const k = v.net > 0 ? -1 : 1, ord = [...open].sort((a, b) => b.rem * k - a.rem * k);
-      h += `<div class="md-line hint">${ord.map((x, i) => `${x.rem * k < 0 ? '− ' : i ? '＋ ' : ''}${n(Math.abs(x.rem))}`).join(' ')} ＝ ${netText(v.net, ps.repaid)}</div>`;
+    if (mixed) {
+      const ord = [...open].sort((a, b) => b.rem * dir - a.rem * dir);
+      h += `<div class="md-tip">${ord.map((x, i) => `${x.rem * dir < 0 ? '− ' : i ? '＋ ' : ''}${n(Math.abs(x.rem))}`).join(' ')} ＝ ${n(Math.abs(v.net))}</div>`;
     }
     return h;
   }

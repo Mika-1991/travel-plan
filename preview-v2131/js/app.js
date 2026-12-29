@@ -438,7 +438,8 @@ const App = (() => {
   }
 
   function initHeader() {
-    $('appTitle').textContent = `Mika 旅遊路線規劃 ${CONFIG.version}`;
+    $('appTitle').innerHTML = `<span>Mika 旅遊路線規劃</span><button type="button" class="wn-ver" id="btnVersion" title="看更新紀錄" aria-label="${CONFIG.version}，看更新紀錄">${CONFIG.version}</button>`;
+    $('btnVersion').onclick = e => { e.stopPropagation(); News.showAll(); }; // v2.1.54
     document.title = `Mika 旅遊路線規劃 ${CONFIG.version}`;
     // 點標題 → 回行程主畫面
     $('appTitle').onclick = () => {
@@ -615,7 +616,7 @@ const App = (() => {
     const body = document.createElement('div');
     body.className = 'fb-form';
     body.innerHTML = `
-      <p class="hint">遇到問題、有想要的功能，或是看不懂的地方，都可以告訴 Mika 👋 <button type="button" id="fbTour" class="btn-ghost">🧭 重看新手導覽</button></p>
+      <p class="hint">遇到問題、有想要的功能，或是看不懂的地方，都可以告訴 Mika 👋 <button type="button" id="fbTour" class="btn-ghost">🧭 重看新手導覽</button> <button type="button" id="fbNews" class="btn-ghost">🆕 更新紀錄（${CONFIG.version}）</button></p>
       <label>類型</label>
       <div class="seg" id="fbKind"><button type="button" data-k="bug" class="on">🐞 問題</button><button type="button" data-k="idea">💡 建議</button><button type="button" data-k="ask">❓ 疑問</button></div>
       <label>內容</label>
@@ -626,6 +627,7 @@ const App = (() => {
       <label class="check-row" style="margin:8px 0 0"><input type="checkbox" id="fbDiag" checked> 附上診斷資訊（版本、裝置、行程代碼、同步紀錄），方便 Mika 找問題</label>`;
     let kind = 'bug';
     body.querySelector('#fbTour').onclick = () => { UI.closeModal(); setTimeout(() => Tour.start(true), 250); };
+    body.querySelector('#fbNews').onclick = () => { UI.closeModal(); News.showAll(); };
     body.querySelectorAll('#fbKind button').forEach(b => b.onclick = () => {
       kind = b.dataset.k;
       body.querySelectorAll('#fbKind button').forEach(x => x.classList.toggle('on', x === b));
@@ -717,6 +719,7 @@ const App = (() => {
     Itin.init();
     Feat.initExpense();
     initLineBanner();
+    News.auto(); // v2.1.54 更新後第一次打開：跳一次這版改了什麼
     const opened = await initFromUrl();
     if (!opened) Wizard.show('w-start');
   }
