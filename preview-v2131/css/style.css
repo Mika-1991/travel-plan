@@ -1269,4 +1269,5 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .wn-tag { flex: none; min-width: 4.4em; text-align: center; align-self: flex-start; padding: 0 8px; border-radius: 99px; font-size: .85rem; font-weight: 700; background: #E8F2F8; color: var(--main); }
 .wn-tag.fix { background: #FFF1DF; color: #9A5400; }
 .wn-tag.up { background: #EAF6EE; color: #23713F; }
+#expFoldAdd[open] > summary .exp-fold-sum { visibility: hidden; }
 .wn-body { max-height: 60vh; overflow-y: auto; }

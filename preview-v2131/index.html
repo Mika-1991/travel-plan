@@ -225,7 +225,9 @@
     <div class="page-pad">
       <h2 class="page-title">💰 分帳（均分制）</h2>
       <div class="card edit-only">
-        <div class="step-title"><span class="step-badge">1</span><span class="step-text">記一筆</span></div>
+        <!-- v2.1.54 預設收合，要記帳再點開；不記住狀態，每次開網站都先收起來 -->
+        <details class="exp-fold" id="expFoldAdd">
+        <summary><span class="step-title"><span class="step-badge">1</span><span class="step-text">記一筆</span></span><span class="exp-fold-sum">點開記帳</span></summary>
         <label>快速選項（點一下自動填入項目）</label>
         <div id="expQuick" class="chips"></div>
         <div class="row-2">
@@ -246,6 +248,7 @@
           <div id="expParts" class="chips"></div>
         </div>
         <button id="btnAddExp" class="btn-primary">＋ 加入這筆</button>
+        </details>
       </div>
       <div class="card">
         <details class="exp-fold" id="expFoldList">
