@@ -965,31 +965,34 @@ const Feat = (() => {
     const ps = payStatus(t, r), $m = n => `$${n.toLocaleString()}`;
     const still = ps.repaid ? '還要給' : '要給', stillGet = ps.repaid ? '還會收到' : '會收到';
     let html = `<p style="margin-bottom:6px">總支出：<b style="color:var(--main)">${$m(total)}</b></p>`;
-    if (ps.open === 0) html += ps.repaid ? '<p class="tr-done-all">🎉 大家都結清了</p>' : '<p class="hint" style="margin-top:8px">目前大家剛好扯平，不需要轉帳 🎉</p>';
+    if (ps.open === 0) html += ps.repaid ? '<button type="button" class="tr-done-all" id="btnFireworks" title="再放一次煙火">🎉 大家都結清了</button>' : '<p class="hint" style="margin-top:8px">目前大家剛好扯平，不需要轉帳 🎉</p>';
     const groups = payGroups(t, ps);
-    html += groups.filter(g => g.rows.length).map(g => `
+    const givenText = x => (x.given || x.offset ? `<div class="tr-given">${[x.given ? (x.given > x.total ? `已給 ${$m(x.given)}，比 ${$m(x.total)} 多 ${$m(x.given - x.total)}` : `已給 ${$m(x.given)} / ${$m(x.total)}`) : '', x.offset ? `抵掉 ${$m(x.offset)}` : ''].filter(Boolean).join('｜')}</div>` : '');
+    // v2.1.53 上面只留還沒給的；已結清的收成一行
+    html += groups.filter(g => g.openRows.length).map(g => `
       <div class="sett-group">
         <div class="sett-head"><b>${UI.esc(g.m)}</b>${g.openRows.length > 1 ? `<span class="sett-sum">一共${still} <b>${$m(g.pay)}</b></span>` : ''}</div>
-        ${g.recv.length && g.pay ? `<div class="sett-note">（${stillGet}${g.recv.map(x => `${UI.esc(x.from)}的 ${$m(x.rem)}`).join('、')}）</div>` : ''}
-        ${g.rows.map(x => `
-          <div class="sett-row${x.rem ? '' : ' done'}">
-            <div class="sett-top"><span>➜ ${UI.esc(x.to)}${x.refund ? '<span class="tr-refund">（多給了，退回）</span>' : ''}</span><span class="amt">${x.rem ? `${x.refund ? '要退' : still} ${$m(x.rem)}` : '✅ 已結清'}</span></div>
-            ${x.rem && x.rem < x.total ? `<div class="tr-prog"><i style="width:${Math.round((x.total - x.rem) / x.total * 100)}%"></i></div>` : ''}
-            ${x.given || x.offset ? `<div class="tr-given">${[x.given ? (x.given > x.total ? `已給 ${$m(x.given)}，比 ${$m(x.total)} 多 ${$m(x.given - x.total)}` : `已給 ${$m(x.given)} / ${$m(x.total)}`) : '', x.offset ? `抵掉 ${$m(x.offset)}` : ''].filter(Boolean).join('｜')}</div>` : ''}
-            ${ro || !x.rem ? '' : `<div class="tr-act"><button type="button" class="btn-outline tr-add" data-i="${ps.rows.indexOf(x)}">＋記一筆已給</button></div>`}
+        ${g.recv.length ? `<div class="sett-note">（${stillGet}${g.recv.map(x => `${UI.esc(x.from)}的 ${$m(x.rem)}`).join('、')}）</div>` : ''}
+        ${g.openRows.map(x => `
+          <div class="sett-row">
+            <div class="sett-top"><span>➜ ${UI.esc(x.to)}${x.refund ? '<span class="tr-refund">（多給了，退回）</span>' : ''}</span><span class="amt">${x.refund ? '要退' : still} ${$m(x.rem)}</span></div>
+            ${x.rem < x.total ? `<div class="tr-prog"><i style="width:${Math.round((x.total - x.rem) / x.total * 100)}%"></i></div>` : ''}
+            ${givenText(x)}
+            ${ro ? '' : `<div class="tr-act"><button type="button" class="btn-outline tr-add" data-i="${ps.rows.indexOf(x)}">＋記一筆已給</button></div>`}
           </div>`).join('')}
       </div>`).join('');
-    const getters = groups.filter(g => !g.rows.length && (g.recv.length || g.wasRecv));
-    html += getters.map(g => `<div class="sett-get"><b>${UI.esc(g.m)}</b><span>${g.recv.length ? `${stillGet} <b>${$m(g.get)}</b>` : '✅ 收齊了'}</span></div>`).join('');
-    const formulas = pairFormulas(t, r);
+    html += groups.filter(g => !g.openRows.length && g.recv.length).map(g => `<div class="sett-get"><b>${UI.esc(g.m)}</b><span>${stillGet} <b>${$m(g.get)}</b></span></div>`).join('');
+    const doneRows = ps.rows.filter(x => !x.rem), allGot = groups.filter(g => g.wasRecv && !g.recv.length);
+    if (doneRows.length) html += `<details class="exp-fold sett-done-fold" id="expFoldDone"><summary><span class="sett-done-title">✅ 已結清 ${doneRows.length} 筆</span></summary>
+      ${doneRows.map(x => `<div class="sett-row done"><div class="sett-top"><span>${UI.esc(x.from)} ➜ ${UI.esc(x.to)}</span><span class="amt">✅ 已結清</span></div>${givenText(x)}</div>`).join('')}
+      ${allGot.length ? `<div class="sett-note sett-allgot">錢都收齊了：${allGot.map(g => UI.esc(g.m)).join('、')}</div>` : ''}</details>`;
     html += `<details class="exp-fold rp-hist" id="expFoldCalc"><summary><span class="rp-hist-title">🧮 看怎麼算的</span></summary>
-      ${formulas.length ? `<div class="rel-box">${formulas.map(f => `<div class="rel-line"><b>${UI.esc(f.who)}</b>：${UI.esc(f.calc)}</div>`).join('')}</div>` : ''}
       <table class="settle-table">
         <tr><th>成員</th><th>幫大家墊付</th><th>自己該出</th><th>收付相減${r.repaid ? '（扣掉已給）' : ''}</th></tr>
         ${sv.map(v => `<tr class="mem-row" data-m="${UI.esc(v.m)}"><td><span class="mem-name">${UI.esc(v.m)}</span> <span class="mem-arrow">▸</span></td><td>${$m(v.paid)}</td>
             <td>${$m(v.due)}</td>
             <td class="mem-net" style="color:${v.net > 0 ? 'var(--ok)' : v.net < 0 ? 'var(--danger)' : 'var(--text-2)'}">${netText(v.net, r.repaid)}${!r.repaid && v.bonus > 0 ? `<div class="mem-bonus">（含進位零頭 $${v.bonus}）</div>` : ''}</td></tr>
-          <tr class="mem-det hidden" data-det="${UI.esc(v.m)}"><td colspan="4">${memberDetail(t, v)}</td></tr>`).join('')}
+          <tr class="mem-det hidden" data-det="${UI.esc(v.m)}"><td colspan="4">${memberDetail(t, v, r, ps)}</td></tr>`).join('')}
       </table>
       <p class="hint mem-tip">👆 點成員名字，可以看每一筆怎麼算</p>
       ${soloLines(sv).map(x => `<p class="solo-line">${UI.esc(x)}</p>`).join('')}</details>`;
@@ -1027,7 +1030,7 @@ const Feat = (() => {
       });
     });
     if ($('btnRepayFree')) $('btnRepayFree').onclick = () => repayDialog({});
-    [['expFoldRepay', 'repay'], ['expFoldCalc', 'calc']].forEach(([id, k]) => {
+    [['expFoldRepay', 'repay'], ['expFoldCalc', 'calc'], ['expFoldDone', 'done']].forEach(([id, k]) => {
       const fd = $(id);
       if (!fd) return;
       fd.open = !!foldState()[k];
@@ -1035,6 +1038,18 @@ const Feat = (() => {
     });
     if ($('expSettleSum')) $('expSettleSum').textContent = ps.open ? `💸 ${ps.repaid ? '還有 ' : ''}${ps.open} 筆${ps.repaid ? '沒給' : '要給'}` : (ps.repaid ? '🎉 都結清了' : '大家剛好扯平');
     $('btnCopySettle').classList.remove('hidden');
+    if ($('btnFireworks')) $('btnFireworks').onclick = () => UI.fireworks(true);
+    celebrate(t, ps);
+  }
+  // v2.1.53 全部結清放煙火：每台裝置每次結清放一次；又變成沒結清就重新計算
+  function celebrate(t, ps) {
+    const key = 'mika_fw:' + t.tripId;
+    try {
+      if (ps.open || !ps.repaid) { localStorage.removeItem(key); return; }
+      if ($('page-exp').classList.contains('hidden') || localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch { return; } // 記不住就不自動放，免得每次重畫都放
+    UI.fireworks();
   }
 
   // v2.1.49 轉帳紀錄（分段還錢）：trip.repays = [{id, from, to, amount, at(時間戳), note, by}]
@@ -1152,8 +1167,8 @@ const Feat = (() => {
   }
   // 小數才顯示小數，整數就整數
   const money2 = n => { const x = Math.round(n * 100) / 100; return '$' + x.toLocaleString(undefined, Number.isInteger(x) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-  // 點成員展開：墊付了哪幾筆、自己該出哪幾筆
-  function memberDetail(t, v) {
+  // 點成員展開：墊付了哪幾筆 → 自己該出哪幾筆 → 已轉帳 → 跟誰收、給誰（相抵再點一下才看到）
+  function memberDetail(t, v, r, ps) {
     const ms = t.members || [], m = v.m;
     const ex = [...(t.expenses || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const shared = ex.filter(e => !soloOf(e, ms));
@@ -1168,6 +1183,7 @@ const Feat = (() => {
     h += oweL.length ? oweL.map(x => li(`${dt(x.e)} ${UI.esc(x.e.item)}${x.ps.length > 1 ? `　$${(Number(x.e.amount) || 0).toLocaleString()} ÷ ${x.ps.length}` : ''}${x.e.payer !== m ? `（${UI.esc(x.e.payer)} 付）` : ''}`, money2(x.sh))).join('') : '<div class="md-line hint">沒有要分的支出</div>';
     if (Math.abs(oweSum - Math.round(oweSum)) > 0.004) h += `<div class="md-line hint">加起來 ${money2(oweSum)}，進位成 $${v.due.toLocaleString()}</div>`;
     h += `<div class="md-sec">＝ ${v.paid.toLocaleString()} − ${v.due.toLocaleString()}　→　<b>${netText(v.paid - v.due, false)}</b>${v.bonus > 0 ? `（再加進位零頭 $${v.bonus}）` : ''}</div>`;
+    h += memberRepays(t, v) + memberPairs(t, v, r, ps);
     if (v.self) h += `<div class="md-line hint">另外自己付自己用 $${v.self.toLocaleString()}（不用分帳）</div>`;
     if (v.treat) h += `<div class="md-line hint">另外請客 $${v.treat.toLocaleString()}（不用分帳）</div>`;
     return h + '</div>';
@@ -1184,13 +1200,41 @@ const Feat = (() => {
       return { m, rows, recv, openRows, pay: openRows.reduce((s, x) => s + x.rem, 0), get: recv.reduce((s, x) => s + x.rem, 0), wasRecv: ps.rows.some(x => x.to === m) };
     });
   }
-  // 帳款關係的算式，每一對一行：麗欠族 $3,280 − 族欠麗 $1,214 ＝ 麗要給族 $2,066
-  function pairFormulas(t, r) {
-    const $m = n => `$${n.toLocaleString()}`;
-    return payPairs(t, r).filter(p => p.amount || p.fromOwes).map(p => ({
-      who: `${p.from} ↔ ${p.to}`,
-      calc: [`${p.from}欠${p.to} ${$m(p.fromOwes)}`].concat(p.toOwes ? [`${p.to}欠${p.from} ${$m(p.toOwes)}`] : []).join(' − ') + ' ＝ ' + (p.amount ? `${p.from}要給${p.to} ${$m(p.amount)}` : '互不相欠')
-    }));
+  // 明細：這個人給出去、收到的轉帳（只看不改；要改到「已轉帳紀錄」）
+  function memberRepays(t, v) {
+    const ms = t.members || [], m = v.m, amt = x => Math.round(Number(x.amount)) || 0;
+    const list = (t.repays || []).filter(x => (x.from === m || x.to === m) && x.from !== x.to && ms.includes(x.from) && ms.includes(x.to) && amt(x) > 0)
+      .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+    if (!list.length) return '';
+    return '<div class="md-sec">💸 已轉帳</div>' + list.map(x => `<div class="md-line"><span>${repayTime(x.at).slice(5, 10)} ${x.from === m ? `給${UI.esc(x.to)}` : `${UI.esc(x.from)}給的`}${x.note ? `（${UI.esc(x.note)}）` : ''}</span><b>${x.from === m ? '＋' : '−'}$${amt(x).toLocaleString()}</b></div>`).join('')
+      + `<div class="md-sec">＝ <b>${netText(v.net, true)}</b></div>`;
+  }
+  // 明細：剩下的錢要跟誰收、給誰；有相抵或已轉帳的可以點開看算式
+  function memberPairs(t, v, r, ps) {
+    const n = x => x.toLocaleString(), E = UI.esc, m = v.m;
+    const book = Logic.pairBook(payPairs(t, r), ps, t.repays || [], m, t.members || []);
+    if (!book.length) return '';
+    const still = ps.repaid ? '還' : '', rank = x => (x.rem < 0 ? 0 : x.rem > 0 ? 1 : 2);
+    book.sort((a, b) => rank(a) - rank(b) || Math.abs(b.rem) - Math.abs(a.rem));
+    let h = '<div class="md-sec">👉 跟誰收、給誰</div>';
+    h += book.map(x => {
+      const o = E(x.other), give = x.rem > 0 || (!x.rem && x.theirs >= x.mine), k = give ? 1 : -1; // k：讓算式結果是正的
+      const name = !x.rem ? `跟${o}` : give ? (x.refund ? `退給${o}（多給的）` : `給${o}`) : `跟${o}收${x.refund ? '回（多給的）' : ''}`;
+      const val = x.rem ? `$${n(Math.abs(x.rem))}` : '✅ 已結清';
+      const parts = [[`${o}幫${E(m)}付`, x.theirs * k], [`${E(m)}幫${o}付`, -x.mine * k], [`${E(m)}已給${o}`, -x.gave * k], [`${o}已給${E(m)}`, x.got * k]]
+        .filter(p => p[1]).sort((a, b) => (b[1] > 0) - (a[1] > 0));
+      if (x.offset) parts.push(['跟其他人的帳互抵', -x.offset * k]);
+      if (parts.length < 2) return `<div class="md-line"><span>${name}</span><b>${val}</b></div>`;
+      return `<details class="md-pair"><summary class="md-line"><span>${name} <i class="md-pair-arrow">▸</i></span><b>${val}</b></summary><div class="md-pair-calc">`
+        + parts.map((p, i) => `<div class="md-line"><span>${p[0]}</span><b>${p[1] < 0 ? '−' : i ? '＋' : ''}$${n(Math.abs(p[1]))}</b></div>`).join('')
+        + `<div class="md-line md-pair-end"><span>＝ ${x.rem ? `${still}要${give ? '給' : '收'}` : '剛好結清'}</span><b>$${n(Math.abs(x.rem))}</b></div></div></details>`;
+    }).join('');
+    const open = book.filter(x => x.rem);
+    if (open.length > 1 && v.net) {
+      const k = v.net > 0 ? -1 : 1, ord = [...open].sort((a, b) => b.rem * k - a.rem * k);
+      h += `<div class="md-line hint">${ord.map((x, i) => `${x.rem * k < 0 ? '− ' : i ? '＋ ' : ''}${n(Math.abs(x.rem))}`).join(' ')} ＝ ${netText(v.net, ps.repaid)}</div>`;
+    }
+    return h;
   }
 
   // v2.1.52 訊息精簡：只講誰要給誰、每人花費，其他點網址看

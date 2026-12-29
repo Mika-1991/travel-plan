@@ -385,16 +385,34 @@ const Logic = (() => {
     // 每個人都不用收也不用付了（只剩互相繞圈的帳）→ 全部抵掉
     const flat = members.every(m => members.reduce((s, y) => s + N[m][y], 0) === 0);
     if (flat) members.forEach(x => members.forEach(y => { N[x][y] = 0; }));
+    // v2.1.53 t 給 f 的超過「f 幫 t 付的總額」才算多給；兩邊各付各的（沒先相抵）只是一般的還要給
+    const gross = (x, y) => { const p = (pairs || []).find(q => (q.from === x && q.to === y) || (q.from === y && q.to === x)); return !p ? 0 : p.from === x ? p.fromOwes : p.toOwes; };
     const rows = [];
     members.forEach(f => members.forEach(t => {
       if (orig[f][t]) {
         const net = paid[f][t] - paid[t][f], total = orig[f][t] + Math.max(0, -net);
         const given = Math.max(0, net), rem = Math.max(0, N[f][t]);
         rows.push({ from: f, to: t, total, given, rem, offset: Math.max(0, total - given - rem) });
-      } else if (isRefund(f, t)) rows.push({ from: f, to: t, total: N[f][t], given: 0, rem: N[f][t], offset: 0, refund: true });
+      } else if (isRefund(f, t)) rows.push({ from: f, to: t, total: N[f][t], given: 0, rem: N[f][t], offset: 0, ...(paid[t][f] > gross(t, f) ? { refund: true } : {}) });
     }));
     const open = rows.filter(x => x.rem > 0);
     return { rows: !ok.length && flat ? [] : rows, open: open.length, repaid: ok.length > 0, flat };
+  }
+
+  // v2.1.53 某個人跟每個對象的帳（成員明細用）。金額都是整數，正＝member 要給對方、負＝要跟對方收。
+  // theirs：對方幫他付的、mine：他幫對方付的、gave：他已給、got：對方已給他、offset：跟其他人的帳互抵、rem：還剩
+  // theirs − mine − gave ＋ got − offset ＝ rem；rem 直接取自 pairStatus，跟結算清單一定一致。
+  function pairBook(pairs, status, repays, member, members) {
+    const amt = x => Math.round(Number(x.amount)) || 0;
+    const sum = (f, t) => (repays || []).reduce((s, x) => s + (x.from === f && x.to === t && amt(x) > 0 ? amt(x) : 0), 0);
+    const row = (f, t) => status.rows.find(x => x.from === f && x.to === t);
+    return (members || []).filter(o => o !== member).map(o => {
+      const p = (pairs || []).find(q => (q.from === member && q.to === o) || (q.from === o && q.to === member));
+      const theirs = !p ? 0 : p.from === member ? p.fromOwes : p.toOwes, mine = !p ? 0 : p.from === member ? p.toOwes : p.fromOwes;
+      const gave = sum(member, o), got = sum(o, member), a = row(member, o), b = row(o, member);
+      const rem = (a ? a.rem : 0) - (b ? b.rem : 0);
+      return { other: o, theirs, mine, gave, got, rem, offset: theirs - mine - gave + got - rem, refund: !!((a && a.rem && a.refund) || (b && b.rem && b.refund)) };
+    }).filter(x => x.theirs || x.mine || x.gave || x.got || x.rem);
   }
 
   // v2.1.49 分段還錢（算法 A）：已轉帳的錢算進結餘，再重算「還要給多少」。
@@ -481,7 +499,7 @@ const Logic = (() => {
 
   return {
     haversineKm, travelMinutes, optimizeOrder, splitIntoDays, assignDaysByAnchors, distToSeg, hasCoords, fmtDur,
-    toMin, toHHMM, buildTimeline, settleExpenses, splitShares, pairDebts, pairStatus, encodePath, decodePath, outfitAdvice,
+    toMin, toHHMM, buildTimeline, settleExpenses, splitShares, pairDebts, pairStatus, pairBook, encodePath, decodePath, outfitAdvice,
     genEditCode, genViewCode, normalizeCode, isEditCodeFormat, isViewCodeFormat,
     uid, datesBetween
   };

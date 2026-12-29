@@ -1167,7 +1167,7 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .tr-act .tr-add { padding: 6px 12px; font-size: .95rem; }
 .tr-settled { opacity: .75; }
 .tr-settled .amt { color: var(--ok); }
-.tr-done-all { margin: 10px 0 4px; font-weight: 700; color: var(--ok); }
+.tr-done-all { display: block; width: 100%; margin: 10px 0 8px; padding: 12px; border: 0; border-radius: 12px; background: #EEF8F1; font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--ok); text-align: center; cursor: pointer; }
 .rp-hist { margin: 12px 0 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .rp-hist-title { font-weight: 700; color: var(--main); }
 .rp-hist .rp-item { margin: 6px 0; }
@@ -1183,11 +1183,6 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .exp-cat-name { color: var(--main); }
 .exp-cat-sum { margin-left: auto; color: var(--text-2); font-size: .95rem; }
 .exp-cat > .exp-item { margin: 0 8px 8px; }
-.rel-box { margin: 10px 0 4px; padding: 10px 12px; border: 1.5px solid var(--main); border-radius: 12px; background: #F3F8FB; }
-.rel-title { font-weight: 800; color: var(--main); margin: 0 0 4px; }
-.rel-who { font-weight: 700; margin-top: 6px; }
-.rel-line { padding: 2px 0 2px 10px; line-height: 1.6; overflow-wrap: anywhere; }
-.rel-res { color: var(--accent, #FF8C00); }
 .nd-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 1rem; }
 .nd-row input { width: auto; }
 
@@ -1228,4 +1223,17 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .sett-get > b { font-size: 1.15rem; color: var(--main); }
 .sett-get > span { margin-left: auto; color: var(--text-2); }
 .sett-get > span b { color: var(--ok); }
-#expFoldCalc .rel-box { border-width: 1px; border-color: var(--line); }
+
+/* ===== v2.1.53 已結清收合、成員明細「跟誰收、給誰」、煙火 ===== */
+.sett-done-fold { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.sett-done-title { font-weight: 700; color: var(--ok); }
+.sett-allgot { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.md-pair > summary { list-style: none; cursor: pointer; }
+.md-pair > summary::-webkit-details-marker { display: none; }
+.md-pair > summary span { color: var(--main); font-weight: 700; }
+.md-pair-arrow { display: inline-block; font-style: normal; transition: transform .2s; }
+.md-pair[open] .md-pair-arrow { transform: rotate(90deg); }
+.md-pair-calc { margin: 2px 0 8px 14px; padding: 2px 8px 4px 0; border-left: 3px solid var(--line); background: var(--white); }
+.md-pair-end { border-bottom: 0; font-weight: 700; }
+.fw-layer { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 150; pointer-events: none; opacity: 0; background: rgba(8, 24, 44, .62); transition: opacity .45s; }
+.fw-layer.on { opacity: 1; }

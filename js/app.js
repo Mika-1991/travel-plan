@@ -251,7 +251,64 @@ const UI = (() => {
     });
   }
 
-  return { esc, gmapLink, navLink, hotelPriceLink, toast, loading, friendlyError, progress, progressCreep, progressDone, modal, closeModal, closeAllModals, initModalDismiss, alert: alertBox, confirm: confirmBox, choose, copy, PAY_LABELS, photoZoom, fillResultHours };
+  // v2.1.53 全螢幕煙火（約 4 秒，不擋點擊，播完自動移除；force＝使用者自己點的）
+  let fwOn = false;
+  function fireworks(force) {
+    if (fwOn) return;
+    if (!force && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas'), g = cv.getContext('2d');
+    if (!g) return;
+    fwOn = true;
+    cv.className = 'fw-layer';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    const W = window.innerWidth, H = window.innerHeight, D = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * D; cv.height = H * D; g.scale(D, D);
+    const COLORS = ['#FFB347', '#FF8C00', '#FFD95A', '#5CC8FF', '#7CF5C4', '#FF7B9C', '#FFFFFF'];
+    const rnd = (a, b) => a + Math.random() * (b - a), pick = () => COLORS[Math.floor(Math.random() * COLORS.length)];
+    const LIFE = 4200, rockets = [], sparks = [], count = W < 600 ? 60 : 90, power = Math.min(W, H) / 130 + 1.5;
+    for (let i = 0; i < 9; i++) rockets.push({ at: i * 300 + (i ? rnd(0, 120) : 0), x: W * rnd(.15, .85), y: H, ty: H * rnd(.15, .45), c: pick() });
+    const burst = r => {
+      const c2 = pick();
+      for (let i = 0; i < count; i++) {
+        const a = Math.PI * 2 * i / count, v = power * rnd(.35, 1);
+        sparks.push({ x: r.x, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: rnd(.012, .022), c: i % 3 ? r.c : c2 });
+      }
+    };
+    const end = () => { if (!fwOn) return; fwOn = false; clearTimeout(guard); cv.remove(); };
+    const guard = setTimeout(end, LIFE + 1500); // 分頁切到背景時動畫會暫停，保險移除
+    requestAnimationFrame(() => cv.classList.add('on'));
+    const t0 = performance.now();
+    let last = t0;
+    const tick = now => {
+      if (!fwOn) return;
+      const el = now - t0, f = Math.min(3, Math.max(0, now - last) / 16.7);
+      last = now;
+      if (el > LIFE) { end(); return; }
+      if (el > LIFE - 500) cv.classList.remove('on');
+      g.globalCompositeOperation = 'destination-out'; // 只淡掉舊畫面，留下尾巴
+      g.fillStyle = `rgba(0,0,0,${Math.min(1, .16 * f)})`;
+      g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'lighter';
+      for (const r of rockets) {
+        if (r.done || el < r.at) continue;
+        const p = Math.min(1, (el - r.at) / 600), y = H - (H - r.ty) * (1 - (1 - p) * (1 - p));
+        g.fillStyle = r.c; g.beginPath(); g.arc(r.x, y, 2.5, 0, 7); g.fill();
+        if (p >= 1) { r.done = true; burst(r); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i], drag = Math.pow(.972, f);
+        s.vx *= drag; s.vy = s.vy * drag + .045 * f; s.x += s.vx * f; s.y += s.vy * f; s.life -= s.fade * f;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        g.globalAlpha = s.life; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 2.2, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  return { fireworks, esc, gmapLink, navLink, hotelPriceLink, toast, loading, friendlyError, progress, progressCreep, progressDone, modal, closeModal, closeAllModals, initModalDismiss, alert: alertBox, confirm: confirmBox, choose, copy, PAY_LABELS, photoZoom, fillResultHours };
 })();
 
 // ---------- App 主控 ----------
