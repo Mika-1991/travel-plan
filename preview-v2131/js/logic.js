@@ -385,13 +385,15 @@ const Logic = (() => {
     // 每個人都不用收也不用付了（只剩互相繞圈的帳）→ 全部抵掉
     const flat = members.every(m => members.reduce((s, y) => s + N[m][y], 0) === 0);
     if (flat) members.forEach(x => members.forEach(y => { N[x][y] = 0; }));
+    // v2.1.53 t 給 f 的超過「f 幫 t 付的總額」才算多給；兩邊各付各的（沒先相抵）只是一般的還要給
+    const gross = (x, y) => { const p = (pairs || []).find(q => (q.from === x && q.to === y) || (q.from === y && q.to === x)); return !p ? 0 : p.from === x ? p.fromOwes : p.toOwes; };
     const rows = [];
     members.forEach(f => members.forEach(t => {
       if (orig[f][t]) {
         const net = paid[f][t] - paid[t][f], total = orig[f][t] + Math.max(0, -net);
         const given = Math.max(0, net), rem = Math.max(0, N[f][t]);
         rows.push({ from: f, to: t, total, given, rem, offset: Math.max(0, total - given - rem) });
-      } else if (isRefund(f, t)) rows.push({ from: f, to: t, total: N[f][t], given: 0, rem: N[f][t], offset: 0, refund: true });
+      } else if (isRefund(f, t)) rows.push({ from: f, to: t, total: N[f][t], given: 0, rem: N[f][t], offset: 0, ...(paid[t][f] > gross(t, f) ? { refund: true } : {}) });
     }));
     const open = rows.filter(x => x.rem > 0);
     return { rows: !ok.length && flat ? [] : rows, open: open.length, repaid: ok.length > 0, flat };
