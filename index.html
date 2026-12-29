@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.1.53">
+<link rel="stylesheet" href="css/style.css?v=2.1.54">
 </head>
 <body>
 
@@ -225,7 +225,9 @@
     <div class="page-pad">
       <h2 class="page-title">💰 分帳（均分制）</h2>
       <div class="card edit-only">
-        <div class="step-title"><span class="step-badge">1</span><span class="step-text">記一筆</span></div>
+        <!-- v2.1.54 預設收合，要記帳再點開；不記住狀態，每次開網站都先收起來 -->
+        <details class="exp-fold" id="expFoldAdd">
+        <summary><span class="step-title"><span class="step-badge">1</span><span class="step-text">記一筆</span></span><span class="exp-fold-sum">點開記帳</span></summary>
         <label>快速選項（點一下自動填入項目）</label>
         <div id="expQuick" class="chips"></div>
         <div class="row-2">
@@ -246,6 +248,7 @@
           <div id="expParts" class="chips"></div>
         </div>
         <button id="btnAddExp" class="btn-primary">＋ 加入這筆</button>
+        </details>
       </div>
       <div class="card">
         <details class="exp-fold" id="expFoldList">
@@ -335,22 +338,23 @@
 <div id="toast" class="toast hidden"></div>
 <div id="loading" class="loading hidden"><div class="spinner"></div><p id="loadingText">處理中…</p><div class="loading-bar"><div id="loadingBarFill" class="loading-bar-fill"></div></div><div id="loadingPct" class="loading-pct">0%</div></div>
 
-<script src="js/config.js?v=2.1.53"></script>
-<script src="js/mock-data.js?v=2.1.53"></script>
-<script src="js/logic.js?v=2.1.53"></script>
-<script src="js/api.js?v=2.1.53"></script>
-<script src="js/changelog.js?v=2.1.53"></script>
-<script src="js/state.js?v=2.1.53"></script>
-<script src="js/wizard.js?v=2.1.53"></script>
-<script src="js/flights.js?v=2.1.53"></script>
-<script src="js/itinerary.js?v=2.1.53"></script>
-<script src="js/copyto.js?v=2.1.53"></script>
-<script src="js/paysync.js?v=2.1.53"></script>
-<script src="js/routepick.js?v=2.1.53"></script>
-<script src="js/hotelpoll.js?v=2.1.53"></script>
-<script src="js/prep.js?v=2.1.53"></script>
-<script src="js/tour.js?v=2.1.53"></script>
-<script src="js/features.js?v=2.1.53"></script>
-<script src="js/app.js?v=2.1.53"></script>
+<script src="js/config.js?v=2.1.54"></script>
+<script src="js/whatsnew.js?v=2.1.54"></script>
+<script src="js/mock-data.js?v=2.1.54"></script>
+<script src="js/logic.js?v=2.1.54"></script>
+<script src="js/api.js?v=2.1.54"></script>
+<script src="js/changelog.js?v=2.1.54"></script>
+<script src="js/state.js?v=2.1.54"></script>
+<script src="js/wizard.js?v=2.1.54"></script>
+<script src="js/flights.js?v=2.1.54"></script>
+<script src="js/itinerary.js?v=2.1.54"></script>
+<script src="js/copyto.js?v=2.1.54"></script>
+<script src="js/paysync.js?v=2.1.54"></script>
+<script src="js/routepick.js?v=2.1.54"></script>
+<script src="js/hotelpoll.js?v=2.1.54"></script>
+<script src="js/prep.js?v=2.1.54"></script>
+<script src="js/tour.js?v=2.1.54"></script>
+<script src="js/features.js?v=2.1.54"></script>
+<script src="js/app.js?v=2.1.54"></script>
 </body>
 </html>
