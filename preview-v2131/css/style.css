@@ -1266,7 +1266,7 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .wn-row > summary small { display: block; color: var(--text-2); }
 .wn-list { margin: 0 0 10px; padding: 0; list-style: none; line-height: 1.65; }
 .wn-list li { display: flex; gap: 8px; padding: 4px 0; }
-.wn-tag { flex: none; align-self: flex-start; padding: 0 8px; border-radius: 99px; font-size: .85rem; font-weight: 700; background: #E8F2F8; color: var(--main); }
+.wn-tag { flex: none; min-width: 4.4em; text-align: center; align-self: flex-start; padding: 0 8px; border-radius: 99px; font-size: .85rem; font-weight: 700; background: #E8F2F8; color: var(--main); }
 .wn-tag.fix { background: #FFF1DF; color: #9A5400; }
 .wn-tag.up { background: #EAF6EE; color: #23713F; }
 .wn-body { max-height: 60vh; overflow-y: auto; }
