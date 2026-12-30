@@ -25,7 +25,7 @@ const Updater = (() => {
     bar = document.createElement('div');
     bar.className = 'upd-bar';
     bar.setAttribute('role', 'status');
-    bar.innerHTML = '<span>🆕 網站有新版本</span><button type="button" class="upd-go">立即更新</button><button type="button" class="upd-later">稍後</button>';
+    bar.innerHTML = '<span>🆕 有新版本</span><button type="button" class="upd-go">立即更新</button><button type="button" class="upd-later">稍後</button>';
     bar.querySelector('.upd-later').onclick = () => { snoozeTo = Date.now() + SNOOZE; hide(); };
     bar.querySelector('.upd-go').onclick = () => {
       const typed = inTrip() && ['expItem', 'expAmount', 'expNote'].some(id => { const x = document.getElementById(id); return x && x.value.trim(); });
