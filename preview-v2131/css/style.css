@@ -1306,3 +1306,9 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 @keyframes hgPulse { 50% { border-color: #FFC480; } }
 @media (prefers-reduced-motion: reduce) { .hg-ring { animation: none; } }
 @media print { .help-fab, .hg-layer { display: none !important; } }
+.upd-bar { position: fixed; left: 12px; right: 78px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 41; max-width: 440px; margin: 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--white); border: 2px solid var(--main); box-shadow: 0 6px 20px rgba(15,23,42,.25); font-weight: 700; }
+.upd-bar span { flex: 1 1 auto; }
+.upd-bar button { border: 0; border-radius: 99px; padding: 9px 14px; font: inherit; cursor: pointer; }
+.upd-go { background: var(--main); color: var(--white); }
+.upd-later { background: transparent; color: var(--text-2); }
+@media print { .upd-bar { display: none !important; } }

@@ -723,9 +723,11 @@ const App = (() => {
     Feat.initExpense();
     initLineBanner();
     Help.init(); // v2.1.55 右下角使用小幫手
+    Updater.init(); // v2.1.55 開著的網頁：有新版本時提示更新
     News.auto(); // v2.1.54 更新後第一次打開：跳一次這版改了什麼
     const opened = await initFromUrl();
     if (!opened) Wizard.show('w-start');
+    Updater.restore(opened);
   }
 
   document.addEventListener('DOMContentLoaded', init);
