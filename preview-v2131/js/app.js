@@ -611,7 +611,9 @@ const App = (() => {
       return id;
     } catch { return 'dev-anon'; }
   }
-  function openFeedback() {
+  function openFeedback(ask) { // ask：從使用小幫手帶過來的問題（v2.1.55）
+    const asked = typeof ask === 'string' && ask;
+    if (asked) fbDraft = ask;
     const t = Store.get();
     const body = document.createElement('div');
     body.className = 'fb-form';
@@ -625,7 +627,8 @@ const App = (() => {
       <label>聯絡方式（選填，想收到回覆可以留 Email 或 LINE ID）</label>
       <input id="fbContact" type="text" maxlength="80" placeholder="例：xxx@gmail.com">
       <label class="check-row" style="margin:8px 0 0"><input type="checkbox" id="fbDiag" checked> 附上診斷資訊（版本、裝置、行程代碼、同步紀錄），方便 Mika 找問題</label>`;
-    let kind = 'bug';
+    let kind = asked ? 'ask' : 'bug';
+    if (asked) body.querySelectorAll('#fbKind button').forEach(x => x.classList.toggle('on', x.dataset.k === 'ask'));
     body.querySelector('#fbTour').onclick = () => { UI.closeModal(); setTimeout(() => Tour.start(true), 250); };
     body.querySelector('#fbNews').onclick = () => { UI.closeModal(); News.showAll(); };
     body.querySelectorAll('#fbKind button').forEach(b => b.onclick = () => {
@@ -719,6 +722,7 @@ const App = (() => {
     Itin.init();
     Feat.initExpense();
     initLineBanner();
+    Help.init(); // v2.1.55 右下角使用小幫手
     News.auto(); // v2.1.54 更新後第一次打開：跳一次這版改了什麼
     const opened = await initFromUrl();
     if (!opened) Wizard.show('w-start');

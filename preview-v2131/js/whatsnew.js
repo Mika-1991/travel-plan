@@ -8,6 +8,9 @@
 // ============================================================
 const News = (() => {
   const LIST = [
+    { v: 'v2.1.55', d: '2026-12-30', t: '使用小幫手：不知道在哪裡點，問牠', items: [
+      ['new', '右下角多了 🦓 使用小幫手，打幾個字就能找到功能在哪、怎麼用。'],
+      ['new', '點「👉 帶我去」，會直接切到那一頁，並框出要點的地方。']] },
     { v: 'v2.1.54', d: '2026-12-29', t: '分帳明細更好讀、可以看更新紀錄', items: [
       ['new', '點版本號就能看每一版改了什麼；網站更新後，第一次打開會告訴你這次的重點。'],
       ['up', '分帳的成員明細重新排版：標題、內容、小計分清楚，最後直接看到還要付（收）多少、跟誰。'],
@@ -176,7 +179,7 @@ const News = (() => {
     if (!usedBefore || cmp(LIST[0].v, CONFIG.version) !== 0 || (seen && cmp(seen, CONFIG.version) > 0)) { save(); return; }
     // 等畫面空下來再跳：沒有載入中、沒有其他視窗、新手導覽、煙火，也沒有正在打字；連續 1.5 秒都空著才算
     const busy = () => ['loading', 'modalOverlay'].some(id => !document.getElementById(id).classList.contains('hidden'))
-      || document.querySelector('.tour-layer, .fw-layer') || document.hidden
+      || document.querySelector('.tour-layer, .fw-layer, .hg-layer') || document.hidden
       || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
     let calm = 0;
     const timer = setInterval(() => {
