@@ -14,6 +14,7 @@ const Tour = (() => {
     { sel: '#dayList [data-daymenu]', title: '這天設定', text: '出發／結束時間、交通方式、航班、雨天備案、主題，都收在這裡。' },
     { sel: '#btnOptimize', title: '自動安排最佳路線', text: '景點加好後按這裡，系統會依車程與營業時間自動分天、排順序。' },
     { sel: '#tabbar', title: '分頁', text: '🗺️ 地圖看路線、🧭 準備看待辦與下載 PDF、🗳️ 投票選飯店、💰 分帳記花費。' },
+    { sel: '#helpFab .help-btn', title: '使用小幫手', text: '忘記功能在哪裡、不知道怎麼用，點這裡問，會直接帶你去。' },
     { sel: '.header-actions', title: '頁首', text: '👤 是你的身分（點了可以切換），綠點是同步狀態；💬 可以把問題或建議傳給 Mika。' }
   ];
   const RO_STEPS = [
@@ -65,7 +66,7 @@ const Tour = (() => {
     const el = document.querySelector(s.sel);
     if (!el) { if (idx < steps.length - 1) { idx++; show(); } else stop(); return; }
     // 先捲到看得到（固定在畫面上的東西不用捲）
-    const fixed = el.closest('.app-header,.tabbar,.fab-wrap');
+    const fixed = el.closest('.app-header,.tabbar,.fab-wrap,.help-fab');
     if (!fixed) {
       const r = el.getBoundingClientRect();
       const top = window.scrollY + r.top - Math.max(140, (window.innerHeight - r.height) / 3);
