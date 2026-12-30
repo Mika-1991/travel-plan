@@ -1277,7 +1277,7 @@ button.pp-dot:disabled { opacity: .55; cursor: not-allowed; }
 .help-fab.dim { opacity: .3; }
 .help-fab > * { pointer-events: auto; }
 .help-btn { position: relative; width: 54px; height: 54px; padding: 0; border: 2px solid var(--main); border-radius: 50%; background: var(--white); box-shadow: 0 4px 14px rgba(15,23,42,.22); font-size: 1.75rem; line-height: 1; cursor: pointer; }
-.help-btn i { position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #FF8C00; color: #14263A; font: 700 .95rem/22px inherit; font-style: normal; text-align: center; }
+.help-btn i { position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #FF8C00; color: #14263A; font-size: .95rem; line-height: 22px; font-weight: 700; font-style: normal; text-align: center; }
 .help-bubble { display: flex; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 4px 14px rgba(15,23,42,.18); }
 .help-bubble button { border: 0; background: transparent; font: inherit; color: var(--text); cursor: pointer; padding: 10px 4px 10px 14px; }
 .help-bubble .hb-x { padding: 10px 12px 10px 8px; color: var(--text-2); }

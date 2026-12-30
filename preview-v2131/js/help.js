@@ -96,7 +96,7 @@ const Help = (() => {
       go: { page: 'page-trip', steps: [[() => css('#btnShareBottom')() ? 'skip' : css('#btnMoreActions')(), '點「⋯ 更多」'], [() => css('#btnShareBottom')() || inModal(/分享行程/)(), '點「📤 分享」']] } },
     { c: '📤 分享和存檔', q: '為什麼我不能修改？', k: '唯讀 編輯 權限 只能看 不能改 沒有按鈕 找不到按鈕', w: '你用的是唯讀連結', s: ['上面有「👀 唯讀模式」，表示你的連結只能看', '想一起改，請向建立行程的人要「編輯連結」', '或點「📋 複製成我的行程」，改自己的那一份'] },
     { c: '📤 分享和存檔', q: '會自動存檔嗎？', k: '儲存 存檔 保存 同步 雲端 不見', w: '最上面的綠點', s: ['會，修改後會自動存到雲端', '綠點表示已同步', '沒存成功會跳出提醒，點它就會重試'], go: at('', '#syncDot', '這個點是同步狀態') },
-    { c: '📤 分享和存檔', q: '改錯了，怎麼復原？', k: '上一步 還原 後悔 誤刪 救回', w: '行程 → ⋯ 更多', edit: 1, s: ['點「⋯ 更多」', '選「↩ 上一步」或「↺ 還原到上次儲存」', '電腦版的「↩ 上一步」就在最下面'], go: more(/上一步|還原到/, '從這裡復原') },
+    { c: '📤 分享和存檔', q: '改錯了，怎麼復原？', k: '上一步 還原 後悔 誤刪 救回', w: '行程 → ⋯ 更多', edit: 1, s: ['點「⋯ 更多」', '選「↩ 上一步」或「↺ 還原到上次儲存」', '電腦版的「↩ 上一步」就在最下面'], go: { ...more(/上一步|還原到/, '從這裡復原'), later: '目前沒有可以復原的修改，所以選單裡沒有「↩ 上一步」。' } },
     { c: '📤 分享和存檔', q: '怎麼看是誰改了行程？', k: '修改紀錄 歷史 誰改的 變更', w: '行程 → ⋯ 更多 → 📝 修改紀錄', edit: 1, s: ['點「⋯ 更多」', '選「📝 修改紀錄」'], go: more(/修改紀錄/, '點「📝 修改紀錄」') },
     { c: '📤 分享和存檔', q: '怎麼複製行程？', k: '拷貝 複本 另一份 範本', w: '行程 → ⋯ 更多 → 📋 複製…', edit: 1, s: ['點「⋯ 更多」，選「📋 複製…」', '可以複製整份，或只複製景點、航班到別的行程'], go: more(/複製/, '點「📋 複製…」') },
     { c: '📤 分享和存檔', q: '怎麼找回我的行程？', k: '不見 代碼 忘記 email 信箱 換手機 找不到行程', w: '開始畫面 → 🔑 輸入代碼／Email 找回行程', s: ['在開始畫面點「🔑 輸入代碼／Email 找回行程」', '輸入代碼，或建立行程時留的 Email', '已經在行程裡的話，點右上的 🏠 回到開始畫面'],
@@ -178,7 +178,7 @@ const Help = (() => {
     layer.innerHTML = '<div class="hg-ring"></div><div class="hg-tip" role="status"><span></span><button type="button" aria-label="結束帶路">✕</button></div>';
     document.body.appendChild(layer);
     layer.querySelector('button').onclick = stopGuide;
-    g = { layer, steps: go.steps, i: 0, el: null, miss: 0, none: go.none };
+    g = { layer, steps: go.steps, i: 0, el: null, miss: 0, none: go.none, later: go.later };
     document.addEventListener('click', onClick, true);
     window.addEventListener('scroll', place, { passive: true, capture: true });
     window.addEventListener('resize', place);
@@ -193,7 +193,7 @@ const Help = (() => {
     if (el === 'skip') { g.i++; g.miss = 0; return; }
     if (!el) {
       g.el = null; place();
-      if (++g.miss > (g.i ? 25 : 8)) { const m = g.i ? '' : g.none || '這裡目前找不到這個按鈕，可能是還沒有資料。'; stopGuide(); if (m) UI.toast(m); }
+      if (++g.miss > (g.later && g.i ? 6 : g.i ? 25 : 8)) { const m = g.i ? g.later : g.none || '這裡目前找不到這個按鈕，可能是還沒有資料。'; stopGuide(); if (m) UI.toast(m); }
       return;
     }
     g.miss = 0;
@@ -250,6 +250,7 @@ const Help = (() => {
       bubble.querySelector('.hb-txt').onclick = open;
       bubble.querySelector('.hb-x').onclick = () => hint(true);
       wrap.prepend(bubble);
+      setTimeout(() => hint(), 8000); // 只是先收起來；沒點過的人，下次打開還會再提示
     }
     document.body.appendChild(wrap);
     let t = null; // 捲動時變淡，不擋內容
